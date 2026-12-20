@@ -1,0 +1,19 @@
+VENDAS DOMPSA — PROTÓTIPO PWA (iPhone e Android, pelo navegador)
+
+COMO TESTAR
+1. Publique esta pasta num endereço HTTPS (hospedagem estática).
+2. No iPhone, abra o endereço no Safari.
+3. Toque em Compartilhar -> Adicionar à Tela de Início.
+4. Abra pelo ícone: roda em tela cheia e offline após a 1ª abertura.
+
+DADOS
+- Ficam guardados no próprio aparelho (navegador).
+- Para trazer os dados do app Android: no Android, Mais -> Ajustes ->
+  Exportar backup; no PWA, Mais -> Ajustes -> Importar backup.
+- Faça exportações de backup com frequência: limpar os dados do
+  navegador apaga os dados do PWA.
+
+LIMITES DA VERSÃO WEB (limitação do iPhone, não do app)
+- Sem widget, sem impressora Bluetooth, sem notificação da cobrança
+  programada e sem escolher contato da agenda direto.
+- Vender, PG, clientes, WhatsApp, Pix/QR, relatórios e backup funcionam.
