@@ -1,0 +1,45 @@
+VENDAS DOMPSA v3.17 — PWA (iPhone e Android, pelo navegador)
+
+ATUALIZAR O SITE (dono)
+Suba estes 7 arquivos no repositorio Vendas-Dompsa-iPhone, substituindo
+os antigos: index.html, manifest.webmanifest, sw.js, icone-180.png,
+icone-192.png, icone-512.png e este LEIA-ME.txt.
+Depois abra o endereco uma vez pra atualizar o cache do aparelho.
+
+ENTRAR NO APP (login inicial)
+1. Abra o endereco do app. A primeira tela e o login.
+2. Toque em Entrar com Google e escolha a sua conta.
+3. Esse login ja conecta o seu Google Drive: nao precisa colar codigo
+   nenhum (o Client ID ja vem embutido no app).
+4. Se aparecer "Acesso ainda nao liberado", sua conta ainda nao foi
+   autorizada pelo Joao. Fale com ele pra assinar e liberar.
+5. O Google pode mostrar um aviso de app nao verificado: toque em
+   Avancado -> Acessar mesmo assim e permita o acesso ao Drive.
+Depois da primeira entrada o app lembra de voce e funciona offline;
+a cada 7 dias ele pede o login de novo rapidinho, pra conferir.
+Sair fica em Mais -> Ajustes -> Conta. Sair nao apaga nada.
+
+INSTALAR NO IPHONE
+1. Abra o endereco no Safari.
+2. Toque em Compartilhar -> Adicionar a Tela de Inicio.
+3. Abra pelo icone e faca o login dentro do app instalado (os dados
+   da aba do Safari sao separados dos dados do app instalado).
+
+SINCRONIZAR ANDROID E IPHONE (GOOGLE DRIVE)
+Os dois usam o mesmo arquivo vendas-dompsa-sync.json no Drive da
+conta que fez login. Se os dois aparelhos mexerem, o app junta tudo
+antes de enviar — nada some em silencio. Exclusoes ainda nao passam
+de um aparelho pro outro.
+
+DADOS
+- Ficam no proprio aparelho e, com o login conectado, tambem no
+  arquivo de sincronizacao do seu Drive.
+- Exportar backup continua disponivel mesmo sem acesso liberado,
+  se ja houver dados no aparelho.
+- Faca exportacoes de backup com frequencia: limpar os dados do
+  navegador apaga os dados do PWA.
+
+LIMITES DA VERSAO WEB (limitacao do iPhone, nao do app)
+- Sem widget, sem impressora Bluetooth, sem notificacao da cobranca
+  programada e sem escolher contato da agenda direto.
+- Vender, PG, clientes, WhatsApp, Pix/QR, relatorios e backup funcionam.
