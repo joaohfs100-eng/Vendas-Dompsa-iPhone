@@ -1,4 +1,4 @@
-VENDAS DOMPSA v3.22 — PWA (iPhone e Android, pelo navegador)
+VENDAS DOMPSA v3.23 — PWA (iPhone e Android, pelo navegador)
 
 ATUALIZAR O SITE (dono)
 Suba estes 7 arquivos no repositorio Vendas-Dompsa-iPhone, substituindo
