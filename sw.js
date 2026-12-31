@@ -1,4 +1,4 @@
-const CACHE = "vendas-dompsa-pwa-v8";
+const CACHE = "vendas-dompsa-pwa-v9";
 const ARQUIVOS = ["./", "index.html", "manifest.webmanifest",
   "icone-180.png", "icone-192.png", "icone-512.png"];
 self.addEventListener("install", e => {

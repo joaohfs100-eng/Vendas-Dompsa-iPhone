@@ -3187,6 +3187,20 @@ function decidirAcessoServidor(email,resposta,urlConfigurada,sessaoValidaMesmoEm
     return{liberado:true,dono:false,motivo:"tolerancia-offline"};
   return{liberado:false,dono:false,motivo:"servidor-indisponivel"};
 }
+/* v3.24: abertura com sessao guardada valida reconsulta o servidor.
+   So resposta explicita liberado=false bloqueia (desativado/vencido);
+   sem resposta (offline, servidor fora, token vencido) entra pela
+   tolerancia. Dono e sem-servidor entram direto, sem consultar. */
+function decidirAberturaSessao(email,resposta,urlConfigurada){
+  if(ehDono(email))return{acao:"entrar",motivo:"dono"};
+  if(!String(urlConfigurada||"").trim())
+    return{acao:"entrar",motivo:"manual"};
+  if(resposta&&resposta.liberado===false)
+    return{acao:"bloquear",motivo:"sem-assinatura"};
+  if(resposta&&resposta.liberado===true)
+    return{acao:"entrar",motivo:"assinatura-ativa"};
+  return{acao:"tolerancia",motivo:"sem-resposta"};
+}
 /* Checkout so abre se for https de dominio do Mercado Pago: a URL vem
    do servidor, mas o app confere antes de mandar a pessoa pra la. */
 function urlCheckoutMercadoPagoValida(url){
@@ -3205,7 +3219,7 @@ function sessaoLoginValida(sessao,agora){
   if(!ultimo||agora-ultimo>TOLERANCIA_LOGIN_MS)return{ok:false,motivo:"expirada"};
   return{ok:true,motivo:ehDono(sessao.email)?"dono":"autorizado"};
 }
-if(typeof module!=="undefined")module.exports={parseDinheiro,brl,statusDe,restoDe,pagoDe,lucroDe,migrarAntigo,validarEstado,mesclar,mesclarComResumo,decidirSync,semAcento,telWhats,addDias,diasEntre,estadoNovo,codigoPix,crc16,normalizarChavePix,chaveNomeCliente,consolidarClientesCaixa,configCobrancaPadrao,normalizarConfigCobranca,proximaCobrancaProgramada,clientesCobrancaProgramada,EMAIL_DONO,TOLERANCIA_LOGIN_MS,normalizarEmail,ehDono,decidirAcessoLogin,sessaoLoginValida,URL_SERVIDOR_CONTAS,urlServidorContas,decidirAcessoServidor,urlCheckoutMercadoPagoValida,normalizarPlano,vencimentoPlano,proximoVencimentoPlano,gerarCobrancasPlanos};
+if(typeof module!=="undefined")module.exports={parseDinheiro,brl,statusDe,restoDe,pagoDe,lucroDe,migrarAntigo,validarEstado,mesclar,mesclarComResumo,decidirSync,semAcento,telWhats,addDias,diasEntre,estadoNovo,codigoPix,crc16,normalizarChavePix,chaveNomeCliente,consolidarClientesCaixa,configCobrancaPadrao,normalizarConfigCobranca,proximaCobrancaProgramada,clientesCobrancaProgramada,EMAIL_DONO,TOLERANCIA_LOGIN_MS,normalizarEmail,ehDono,decidirAcessoLogin,sessaoLoginValida,URL_SERVIDOR_CONTAS,urlServidorContas,decidirAcessoServidor,decidirAberturaSessao,urlCheckoutMercadoPagoValida,normalizarPlano,vencimentoPlano,proximoVencimentoPlano,gerarCobrancasPlanos};
 
 /* ============ ESTADO E PERSISTÊNCIA ============ */
 const Bridge=window.AndroidBridge||null;
@@ -4084,7 +4098,7 @@ function telaMais(){
     ${itens.map(([id,ic,t,s])=>`<button class="menuitem" onclick="ir('${id}')">
       <span class="ic">${icon(ic)}</span><span><span class="t">${t}</span><br><span class="s">${s}</span></span>
       <span class="arr">›</span></button>`).join("")}
-    <p class="small" style="text-align:center;margin-top:18px">Vendas Dompsa v3.23 PWA • funciona sem internet<br>seus dados ficam no seu celular</p>`;
+    <p class="small" style="text-align:center;margin-top:18px">Vendas Dompsa v3.24 PWA • funciona sem internet<br>seus dados ficam no seu celular</p>`;
 }
 
 function telaPlanos(){
@@ -4669,7 +4683,7 @@ function telaAjustes(){
   </div>
   <h2 class="sec">${icon("alert")} Zona de perigo</h2>
   <button class="btn btn-danger btn-block" onclick="apagarTudo()">Apagar todos os dados</button>
-  <p class="small" style="text-align:center;margin-top:16px">Vendas Dompsa v3.23 PWA • reconstruído do zero<br>dados no seu aparelho e no seu Google Drive</p>`;
+  <p class="small" style="text-align:center;margin-top:16px">Vendas Dompsa v3.24 PWA • reconstruído do zero<br>dados no seu aparelho e no seu Google Drive</p>`;
 }
 async function chamarAdmin(rota,corpo){
   const email=normalizarEmail($("#admEmail").value);
@@ -5401,11 +5415,10 @@ function fmtVenceEm(v){
   const p=n=>String(n).padStart(2,"0");
   return p(d.getDate())+"/"+p(d.getMonth()+1)+"/"+d.getFullYear();
 }
-/* Tela de assinatura (v3.20): Assinar pede ao servidor de contas o
-   checkout do Mercado Pago (cartao ou saldo, renovacao automatica) e
-   abre o pagamento seguro; "Ja paguei, verificar" reconsulta o
-   servidor. O dono nunca cai aqui. Dados nunca sao apagados: o
-   backup continua exportavel daqui. */
+/* Tela de assinatura: pagamento manual no Pix pelo WhatsApp do Joao
+   (v3.24 tirou o checkout automatico da tela pra nao confundir);
+   "Ja paguei, verificar" reconsulta o servidor. O dono nunca cai
+   aqui. Dados nunca sao apagados: backup exportavel daqui. */
 function mostrarTelaAssinatura(opcoes){
   acessoLiberado=false;
   opcoes=opcoes||{};
@@ -5418,7 +5431,7 @@ function mostrarTelaAssinatura(opcoes){
     <img class="login-icone" src="${logoSrcApp()}" alt="Ícone do Vendas Dompsa" style="width:76px;height:76px;border-radius:22px;margin-top:0">
     <div class="login-titulo" style="font-size:25px;margin-top:14px">Assinatura Vendas Dompsa</div>
     <p class="login-texto">Pra usar o app, sua conta precisa de uma assinatura ativa${opcoes.email?` (<b>${esc(opcoes.email)}</b>)`:""}. Escolha um plano:</p>
-    <p class="login-texto">Pagamento seguro no <b>Mercado Pago</b>, com <b>cartão ou saldo</b>. Renova automaticamente e você pode <b>cancelar quando quiser</b>.</p>
+    <p class="login-texto">Pague no <b>Pix</b> falando com o <b>João no WhatsApp</b> e seu acesso é liberado na hora. Depois de pagar, toque em <b>Já paguei, verificar</b>.</p>
     ${vencida?`<div class="assinatura-vencida">Sua assinatura venceu em ${vencida}</div>`:""}
     ${opcoes.indisponivel?`<div class="login-erro">Não consegui confirmar sua assinatura agora (servidor fora do ar ou sem internet). Confira a conexão e tente de novo — seus dados estão guardados.</div>`:""}
     <div class="planos">
@@ -5426,13 +5439,13 @@ function mostrarTelaAssinatura(opcoes){
         <div class="plano-topo"><span class="plano-nome">Mensal</span></div>
         <div class="plano-preco">R$ 14,90<small>/mês</small></div>
         <div class="plano-detalhe">Acesso completo no Android e no iPhone, com sincronização no seu Google Drive.</div>
-        <button class="btn btn-gold btn-block" id="btnAssinarMensal" onclick="assinarPlano('mensal')">Assinar</button>
+        <button class="btn btn-gold btn-block" id="btnAssinarMensal" onclick="falarComJoao('mensal')">Assinar no Pix</button>
       </div>
       <div class="plano-card destaque">
         <div class="plano-topo"><span class="plano-nome">Anual</span><span class="plano-selo">2 meses grátis</span></div>
         <div class="plano-preco">R$ 149<small>/ano</small></div>
         <div class="plano-detalhe">O ano inteiro por menos: sai por cerca de R$ 12,42/mês.</div>
-        <button class="btn btn-gold btn-block" id="btnAssinarAnual" onclick="assinarPlano('anual')">Assinar</button>
+        <button class="btn btn-gold btn-block" id="btnAssinarAnual" onclick="falarComJoao('anual')">Assinar no Pix</button>
       </div>
     </div>
     <div class="assinatura-aviso" id="assinaturaAviso" style="display:none"></div>
@@ -5495,58 +5508,8 @@ async function postServidorContas(caminho,corpo,prazoMs){
     return{status:r.status,corpo:dados};
   }catch(e){return null}
 }
-/* Assinar: pede o checkout ao servidor e abre o Mercado Pago.
-   No Android nativo abre pelo Bridge; no PWA/iPhone abre uma aba em
-   branco ainda no toque (sincrono) e depois aponta pra URL, pra nao
-   cair no bloqueio de popup; se nem isso der, navega na mesma aba. */
-async function assinarPlano(plano){
-  if(assinaturaOcupado)return;
-  if(plano!=="mensal"&&plano!=="anual")plano="mensal";
-  const token=tokenAssinaturaValido();
-  if(!token){avisoAssinatura(MSG_ENTRAR_DE_NOVO);return}
-  const nativo=!!(Bridge&&Bridge.abrirLoginGoogle&&Bridge.openUrl);
-  let janela=null;
-  if(!nativo){
-    try{janela=window.open("","_blank")}catch(e){janela=null}
-    if(janela)try{janela.document.title="Abrindo pagamento seguro…"}catch(e){}
-  }
-  const fecharJanela=()=>{if(janela&&!janela.closed)try{janela.close()}catch(e){}};
-  travarBotoesAssinatura(true,"Abrindo pagamento seguro…",
-    plano==="anual"?"btnAssinarAnual":"btnAssinarMensal");
-  try{
-    const r=await postServidorContas("/assinar",
-      {access_token:token,plano},15000);
-    const corpo=(r&&r.corpo)||{};
-    if(corpo.dono===true||corpo.liberado===true){
-      fecharJanela();
-      concluirLogin(assinaturaConta.email,assinaturaConta.nome,
-        {plano:corpo.plano,venceEm:corpo.venceEm,assinaturaOk:true});
-      return;
-    }
-    if(r&&r.status===200&&corpo.ok===true
-        &&urlCheckoutMercadoPagoValida(corpo.url)){
-      avisoAssinatura("Abrimos o pagamento seguro do Mercado Pago. "
-        +"Depois de pagar, volte aqui e toque em Já paguei, verificar.");
-      if(nativo)abrirExterno(corpo.url);
-      else if(janela&&!janela.closed)janela.location.href=corpo.url;
-      else if(!window.open(corpo.url,"_blank"))location.href=corpo.url;
-      return;
-    }
-    fecharJanela();
-    if(r&&r.status===401)avisoAssinatura(MSG_ENTRAR_DE_NOVO);
-    else if(r&&r.status===503)avisoAssinatura(
-      "Pagamento automático ainda não liberado. Fale com o João no "
-      +"WhatsApp para assinar — seus dados estão guardados.");
-    else avisoAssinatura(
-      "Pagamento automático indisponível agora. Confira a internet, "
-      +"tente de novo ou fale com o João no WhatsApp — "
-      +"seus dados estão guardados.");
-  }finally{
-    travarBotoesAssinatura(false);
-  }
-}
 /* Ja paguei: reconsulta o servidor (ate 3 vezes, espacadas, porque a
-   confirmacao do Mercado Pago pode demorar alguns segundos).
+   liberacao pode demorar alguns segundos).
    Liberado entra no app; bloqueado ou servidor fora so avisa, sem
    apagar sessao nem dados. */
 async function jaPagueiVerificar(){
@@ -5584,10 +5547,16 @@ async function jaPagueiVerificar(){
     travarBotoesAssinatura(false);
   }
 }
-function falarComJoao(){
+function falarComJoao(plano){
   /* Sem numero inventado: copia a mensagem pronta e abre o WhatsApp
      pra pessoa escolher o contato do Joao. */
-  const msg="Oi, João! Quero assinar o Vendas Dompsa (R$ 14,90/mês) e liberar meu acesso. Meu e-mail do Google é: ";
+  const valor=plano==="anual"?"plano anual (R$ 149/ano)"
+    :"plano mensal (R$ 14,90/mês)";
+  const email=(assinaturaConta&&assinaturaConta.email)
+    ||(sessaoLogin&&sessaoLogin.email)||"";
+  const msg="Oi, João! Quero assinar o Vendas Dompsa no "+valor
+    +" e liberar meu acesso. Pago no Pix. Meu e-mail do Google é: "
+    +email;
   if(Bridge&&Bridge.copyText)Bridge.copyText(msg);
   else if(navigator.clipboard)navigator.clipboard.writeText(msg).catch(()=>{});
   if(Bridge&&Bridge.abrirWhatsApp)Bridge.abrirWhatsApp(msg);
@@ -5618,9 +5587,9 @@ function entrarComOutraConta(){
 /* POST {servidor}/verificar com o token do login. Devolve o JSON da
    resposta ou null se nao deu pra falar com o servidor (rede fora,
    servidor fora do ar, demora demais). Nunca apaga dados. */
-async function verificarServidorContas(token){
+async function verificarServidorContas(token,prazoMs){
   const r=await postServidorContas("/verificar",
-    {access_token:token||""},8000);
+    {access_token:token||""},prazoMs||8000);
   if(!r||r.status!==200)return null;
   return r.corpo;
 }
@@ -5695,11 +5664,31 @@ async function sucessoLogin(email,nome,opcoes){
 let aguardandoRenovacao=false,ultimaTentativaRenovacao=0;
 window.loginAndroidResultado=function(email,nome,token,expiraEm,assinatura,plano,venceEm){
   if(token)tokenDriveSalvar(token,Number(expiraEm)||Date.now()+3600000);
+  if(aguardandoVerificacaoAbertura&&sessaoLogin
+    &&normalizarEmail(email)===normalizarEmail(sessaoLogin.email)){
+    /* Voltou da renovacao da abertura: com token novo, quem decide e
+       a consulta direta ao servidor (nao o parametro da pagina). */
+    aguardandoVerificacaoAbertura=false;aguardandoRenovacao=false;
+    if(timerVerificacaoAbertura)clearTimeout(timerVerificacaoAbertura);
+    verificarServidorContas(tokenAssinaturaValido(),6000)
+      .then(aplicarDecisaoAbertura)
+      .catch(()=>liberarAcesso());
+    return;
+  }
   if(aguardandoRenovacao&&acessoLiberado&&sessaoLogin
     &&normalizarEmail(email)===normalizarEmail(sessaoLogin.email)){
     /* So o token foi renovado: nao refaz login, nao pede PIN de novo,
-       nao mexe na tela onde ele estava. */
+       nao mexe na tela onde ele estava. Mas se a pagina nao confirmou
+       a assinatura, confere direto: desativado bloqueia na hora. */
     aguardandoRenovacao=false;
+    if(assinatura!=="ok"&&!ehDono(email)){
+      verificarServidorContas(tokenAssinaturaValido(),6000)
+        .then(r=>{if(r&&r.liberado===false)aplicarDecisaoAbertura(r);
+          else{toast("Google reconectado. Sincronizando…");
+            enviarParaNuvem(false);render()}})
+        .catch(()=>{enviarParaNuvem(false);render()});
+      return;
+    }
     toast("Google reconectado. Sincronizando…");
     enviarParaNuvem(false);render();return;
   }
@@ -5707,9 +5696,25 @@ window.loginAndroidResultado=function(email,nome,token,expiraEm,assinatura,plano
   sucessoLogin(email,nome,{vindoDoAndroid:true,
     assinaturaParam:assinatura||"",plano:plano||"",venceEm:venceEm||""});
 };
-window.loginAndroidSemAcesso=function(){mostrarSemAcesso()};
+window.loginAndroidSemAcesso=function(){
+  if(aguardandoVerificacaoAbertura&&sessaoLogin){
+    /* A pagina hospedada barrou na abertura: tela de assinatura. */
+    aguardandoVerificacaoAbertura=false;aguardandoRenovacao=false;
+    if(timerVerificacaoAbertura)clearTimeout(timerVerificacaoAbertura);
+    mostrarTelaAssinatura({email:sessaoLogin.email,
+      nome:sessaoLogin.nome||"",venceEm:sessaoLogin.venceEm});
+    return;
+  }
+  mostrarSemAcesso();
+};
 window.loginAndroidRenovarFalhou=function(){
   aguardandoRenovacao=false;
+  if(aguardandoVerificacaoAbertura){
+    /* Falha de token nao bloqueia: entra pela tolerancia. */
+    aguardandoVerificacaoAbertura=false;
+    if(timerVerificacaoAbertura)clearTimeout(timerVerificacaoAbertura);
+    liberarAcesso();return;
+  }
   toast("Sua conexão com o Google venceu. Toque em Reconectar Google em Ajustes, na Nuvem.","erro");
 };
 function liberarAcesso(){
@@ -5726,6 +5731,67 @@ function liberarAcesso(){
     setTimeout(()=>enviarParaNuvem(false),1200);
   }
 }
+let aguardandoVerificacaoAbertura=false,timerVerificacaoAbertura=null;
+function mostrarVerificandoAssinatura(){
+  acessoLiberado=false;
+  const g=$("#loginGate");
+  g.innerHTML=`<div class="login-wrap">
+    <img class="login-icone" src="${logoSrcApp()}" alt="Ícone do Vendas Dompsa">
+    <div class="login-titulo">Verificando sua assinatura…</div>
+    <p class="login-texto">Um instante, conferindo seu acesso.</p>
+    ${linkExportarBackup()}
+    <div class="login-rodape">Assinatura <b>R$ 14,90/mês</b> • Android e iPhone</div>
+  </div>`;
+  g.classList.add("open");
+}
+function aplicarDecisaoAbertura(resposta){
+  const d=decidirAberturaSessao(sessaoLogin.email,resposta,
+    urlServidorContas());
+  if(d.acao==="bloquear"){
+    /* Desativado/vencido: tela de assinatura na hora. Sessao e dados
+       ficam guardados; backup continua exportavel da tela. */
+    mostrarTelaAssinatura({email:sessaoLogin.email,
+      nome:sessaoLogin.nome||"",
+      venceEm:(resposta&&resposta.venceEm)||sessaoLogin.venceEm});
+    return;
+  }
+  if(d.motivo==="assinatura-ativa"){
+    const sessao=Object.assign({},sessaoLogin,{ultimoCheck:Date.now()});
+    if(resposta.plano)sessao.plano=resposta.plano;
+    if(resposta.venceEm)sessao.venceEm=resposta.venceEm;
+    sessaoLoginSalvar(sessao);
+  }
+  liberarAcesso();
+}
+async function conferirAssinaturaNaAbertura(){
+  mostrarVerificandoAssinatura();
+  let token=tokenAssinaturaValido();
+  if(!token&&window.__driveToken){
+    /* PWA: renova o token em silencio, com teto de 6s. */
+    try{
+      token=await Promise.race([window.__driveToken(false),
+        new Promise(res=>setTimeout(()=>res(""),6000))]);
+    }catch(e){token=""}
+  }
+  if(!token&&Bridge&&Bridge.abrirLoginGoogle){
+    /* Android: token vem da pagina hospedada. Espera o retorno com
+       teto de 20s; se nada voltar, entra pela tolerancia. */
+    aguardandoVerificacaoAbertura=true;
+    timerVerificacaoAbertura=setTimeout(()=>{
+      if(aguardandoVerificacaoAbertura){
+        aguardandoVerificacaoAbertura=false;liberarAcesso();
+      }
+    },20000);
+    if(!renovarTokenAndroidAutomatico()){
+      clearTimeout(timerVerificacaoAbertura);
+      aguardandoVerificacaoAbertura=false;liberarAcesso();
+    }
+    return;
+  }
+  if(!token){liberarAcesso();return}
+  const resposta=await verificarServidorContas(token,6000);
+  aplicarDecisaoAbertura(resposta);
+}
 async function verificarAcessoInicial(){
   if(MODO_RENOVAR_ANDROID&&window.__loginGoogle){
     /* Renovacao silenciosa pedida pelo app Android: prompt vazio, sem
@@ -5740,7 +5806,13 @@ async function verificarAcessoInicial(){
   }
   sessaoLogin=sessaoLoginLer();
   const v=sessaoLoginValida(sessaoLogin);
-  if(v.ok){liberarAcesso();return}
+  if(v.ok){
+    /* v3.24: nao-dono reconsulta o servidor em toda abertura, pra
+       desativacao valer na hora. Dono nunca consulta. */
+    if(ehDono(sessaoLogin.email)||!urlServidorContas())liberarAcesso();
+    else conferirAssinaturaNaAbertura();
+    return;
+  }
   if(sessaoLogin&&v.motivo==="expirada"&&window.__loginGoogle){
     /* Passou da tolerancia de 7 dias: tenta renovar sem incomodar. */
     try{
